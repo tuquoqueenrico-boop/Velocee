@@ -1,0 +1,342 @@
+
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101b27">
+<title>VELOCE</title>
+<style>
+:root {
+  --bg:#101b27; --panel:#1c2b3a; --lime:#b7f36b;
+  --text:#f4f5f0; --muted:#98a7b6;
+}
+* { box-sizing:border-box }
+body {
+  margin:0; background:var(--bg); color:var(--text);
+  font-family:system-ui,-apple-system,sans-serif;
+}
+header, main, nav { max-width:620px; margin:auto; }
+header { padding:24px 22px 10px; }
+.logo { font-size:32px;font-weight:900;letter-spacing:-2px }
+.logo span {color:var(--lime)}
+main { padding:12px 18px 100px }
+.card {
+  background:var(--panel);border-radius:20px;
+  padding:20px;margin:12px 0;
+}
+small,.muted { color:var(--muted) }
+h1 {font-size:26px;line-height:1.15}
+h2 {font-size:19px;margin:5px 0 14px}
+button {
+  border:0;border-radius:15px;padding:16px;
+  font-weight:800;font-size:16px;cursor:pointer;
+}
+.primary {background:var(--lime);color:var(--bg);width:100%}
+.secondary {background:#304354;color:white;width:100%}
+.danger {background:#663d46;color:white;width:100%}
+.stats {display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.stat {background:#101b27;padding:15px;border-radius:15px}
+.stat strong {display:block;font-size:26px;margin-top:6px}
+.timer {font-size:48px;font-weight:800;text-align:center;
+ font-variant-numeric:tabular-nums;letter-spacing:-2px}
+.tabs {
+ position:fixed;bottom:0;left:0;right:0;
+ background:#172431;padding:12px 8px env(safe-area-inset-bottom,12px);
+ display:flex;justify-content:center;gap:5px;
+}
+.tabs button {background:transparent;color:white;
+ padding:10px 12px;font-size:12px;flex:1;max-width:120px}
+.tabs button.active {color:var(--lime)}
+.hidden {display:none!important}
+.row {display:flex;justify-content:space-between;gap:10px}
+hr {border-color:#354453;border-style:solid;border-width:1px 0 0}
+li {padding:7px 0}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">VELOCE<span>.</span></div>
+  <small>IL PERCORSO VERSO 21,1 KM</small>
+</header>
+<main>
+<section id="home">
+  <div class="card">
+    <small>PROSSIMO ALLENAMENTO</small>
+    <h1 id="workoutTitle">Corsa facile</h1>
+    <p id="workoutDescription">40 minuti a ritmo conversazionale.</p>
+    <button class="primary" onclick="startRun()">INIZIA A CORRERE</button>
+  </div>
+  <div class="card">
+    <h2>Il tuo percorso</h2>
+    <div class="stats">
+      <div class="stat"><small>OBIETTIVO</small><strong>21,1 km</strong></div>
+      <div class="stat"><small>GARA</small><strong>Aprile</strong></div>
+      <div class="stat"><small>ULTIME CORSE</small><strong id="count">0</strong></div>
+      <div class="stat"><small>KM TOTALI</small><strong id="totalKm">0 km</strong></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Il metodo</h2>
+    <p class="muted">Costruire resistenza. Correre con regolarità.
+    Aumentare gradualmente. Arrivare alla gara senza infortuni.</p>
+  </div>
+</section>
+
+<section id="run" class="hidden">
+  <div class="card">
+    <small>REGISTRAZIONE GPS</small>
+    <h1>La tua corsa</h1>
+    <div class="timer" id="clock">00:00:00</div>
+    <div class="stats">
+      <div class="stat"><small>DISTANZA</small><strong id="dist">0.00 km</strong></div>
+      <div class="stat"><small>PASSO</small><strong id="pace">--:-- /km</strong></div>
+      <div class="stat"><small>GPS</small><strong id="gps">In attesa</strong></div>
+      <div class="stat"><small>SPLIT</small><strong id="split">--</strong></div>
+    </div>
+    <p id="runMsg" class="muted">Premi avvia per iniziare.</p>
+    <button class="primary" id="toggle" onclick="toggleRun()">AVVIA</button>
+    <br><br>
+    <button class="secondary" onclick="finishRun()">TERMINA E SALVA</button>
+    <br><br>
+    <button class="secondary" onclick="showTab('home')">INDIETRO</button>
+  </div>
+  <div class="card"><h2>Splits</h2><ul id="splits"></ul></div>
+</section>
+
+<section id="diary" class="hidden">
+  <h1>Diario</h1>
+  <div id="records"></div>
+</section>
+
+<section id="plan" class="hidden">
+  <h1>Programma</h1>
+  <div class="card">
+    <small>SETTIMANA TIPO</small>
+    <h2>2 corse + 2 sedute forza</h2>
+    <ul>
+      <li><b>Martedì:</b> corsa facile</li>
+      <li><b>Mercoledì:</b> forza (gambe e core)</li>
+      <li><b>Venerdì:</b> corsa di qualità controllata</li>
+      <li><b>Domenica:</b> forza (full body)</li>
+    </ul>
+    <p class="muted">La distribuzione è modificabile. Il lungo
+    verrà inserito e progressivamente aumentato in base
+    alla fase della preparazione.</p>
+  </div>
+  <div id="weeks"></div>
+</section>
+
+<section id="profile" class="hidden">
+  <h1>Profilo</h1>
+  <div class="card">
+    <h2>Obiettivo</h2>
+    <p>Mezza maratona — aprile 2027</p>
+    <p>Ritmo obiettivo indicativo: 6:30/km</p>
+    <p class="muted">Il ritmo verrà aggiornato in base
+    alle corse registrate e ai test.</p>
+  </div>
+  <div class="card">
+    <h2>Dati</h2>
+    <p>Registrazione GPS via browser.</p>
+    <p>Salvataggio locale sul dispositivo.</p>
+    <button class="secondary" onclick="exportData()">ESPORTA CORSE</button>
+  </div>
+</section>
+</main>
+
+<nav class="tabs">
+<button onclick="showTab('home')" id="tabhome">HOME</button>
+<button onclick="showTab('run')" id="tabrun">CORRI</button>
+<button onclick="showTab('diary')" id="tabdiary">DIARIO</button>
+<button onclick="showTab('plan')" id="tabplan">PIANO</button>
+<button onclick="showTab('profile')" id="tabprofile">PROFILO</button>
+</nav>
+
+<script>
+let runs=JSON.parse(localStorage.getItem('veloce_runs')||'[]');
+let watch=null, running=false, paused=false;
+let started=0, elapsed=0, lastTick=0, distance=0;
+let points=[], splitKm=1, splitStart=0, splitTimes=[];
+let timerInterval=null;
+
+function save(){
+ localStorage.setItem('veloce_runs',JSON.stringify(runs));
+}
+function showTab(id){
+ document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+ document.getElementById(id).classList.remove('hidden');
+ document.querySelectorAll('.tabs button').forEach(b=>b.classList.remove('active'));
+ document.getElementById('tab'+id)?.classList.add('active');
+ if(id==='diary')renderDiary();
+ if(id==='home')renderHome();
+}
+function renderHome(){
+ document.getElementById('count').textContent=runs.length;
+ let km=runs.reduce((a,b)=>a+b.distance,0);
+ document.getElementById('totalKm').textContent=km.toFixed(1)+' km';
+}
+function startRun(){
+ resetRun();
+ showTab('run');
+ document.getElementById('runMsg').textContent='GPS in attesa del segnale';
+}
+function resetRun(){
+ running=false;paused=false;elapsed=0;distance=0;
+ points=[];splitKm=1;splitStart=0;splitTimes=[];
+ clearInterval(timerInterval);
+ if(watch!==null)navigator.geolocation?.clearWatch(watch);
+ watch=null;
+ updateRunUI();
+}
+function toggleRun(){
+ if(!running){
+  if(!navigator.geolocation){
+   document.getElementById('runMsg').textContent='GPS non supportato';
+   return;
+  }
+  running=true;paused=false;
+  started=Date.now();
+  lastTick=started;
+  watch=navigator.geolocation.watchPosition(onGPS,onGPSError,{
+   enableHighAccuracy:true,maximumAge:0,timeout:15000
+  });
+  timerInterval=setInterval(()=>{
+   if(running&&!paused){
+    elapsed+=(Date.now()-lastTick)/1000;
+    lastTick=Date.now();
+    updateRunUI();
+   }
+  },1000);
+  document.getElementById('toggle').textContent='PAUSA';
+  document.getElementById('runMsg').textContent='Corsa in corso';
+ }else if(!paused){
+  paused=true;
+  running=false;
+  if(watch!==null)navigator.geolocation.clearWatch(watch);
+  watch=null;
+  document.getElementById('toggle').textContent='RIPRENDI';
+  document.getElementById('runMsg').textContent='In pausa';
+ }else{
+  paused=false;running=true;lastTick=Date.now();
+  watch=navigator.geolocation.watchPosition(onGPS,onGPSError,{
+   enableHighAccuracy:true,maximumAge:0,timeout:15000
+  });
+  document.getElementById('toggle').textContent='PAUSA';
+  document.getElementById('runMsg').textContent='Corsa in corso';
+ }
+}
+function onGPS(pos){
+ if(!running)return;
+ let p=pos.coords;
+ document.getElementById('gps').textContent=
+  p.accuracy<20?'Buono':'±'+Math.round(p.accuracy)+'m';
+ if(p.accuracy>35)return;
+ let point={lat:p.latitude,lon:p.longitude,
+  time:pos.timestamp,accuracy:p.accuracy};
+ if(points.length){
+  let prev=points[points.length-1];
+  let d=haversine(prev.lat,prev.lon,point.lat,point.lon);
+  if(d>3 && d<100){
+   distance+=d/1000;
+   points.push(point);
+   if(distance>=splitKm){
+    splitTimes.push(elapsed-splitStart);
+    splitStart=elapsed;splitKm++;
+    renderSplits();
+   }
+  }
+ }else points.push(point);
+ updateRunUI();
+}
+function onGPSError(e){
+ document.getElementById('gps').textContent='Errore GPS';
+ document.getElementById('runMsg').textContent=
+  e.message||'Controlla i permessi GPS.';
+}
+function haversine(a,b,c,d){
+ const R=6371000;
+ let x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180;
+ let q=Math.sin(x/2)**2+
+ Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*
+ Math.sin(y/2)**2;
+ return R*2*Math.atan2(Math.sqrt(q),Math.sqrt(1-q));
+}
+function fmt(t){
+ t=Math.max(0,Math.floor(t));
+ let h=Math.floor(t/3600),m=Math.floor(t%3600/60),s=t%60;
+ return [h,m,s].map(x=>String(x).padStart(2,'0')).join(':');
+}
+function fmtPace(t){
+ if(!distance)return '--:--';
+ let p=t/distance;
+ let m=Math.floor(p/60),s=Math.floor(p%60);
+ return m+':'+String(s).padStart(2,'0');
+}
+function updateRunUI(){
+ document.getElementById('clock').textContent=fmt(elapsed);
+ document.getElementById('dist').textContent=distance.toFixed(2)+' km';
+ document.getElementById('pace').textContent=fmtPace(elapsed);
+ document.getElementById('split').textContent=splitKm;
+}
+function renderSplits(){
+ document.getElementById('splits').innerHTML=
+ splitTimes.map((t,i)=>`<li>KM ${i+1}: ${fmtPace(t/1)} 
+ (${fmt(t)})</li>`).join('');
+}
+function finishRun(){
+ running=false;paused=false;
+ clearInterval(timerInterval);
+ if(watch!==null)navigator.geolocation.clearWatch(watch);
+ watch=null;
+ if(distance<0.05){
+  document.getElementById('runMsg').textContent=
+   'Corsa troppo breve per essere salvata.';
+  return;
+ }
+ runs.unshift({date:new Date().toISOString(),distance,
+  elapsed,pace:fmtPace(elapsed),splits:splitTimes,
+  points});
+ save();
+ resetRun();
+ showTab('diary');
+}
+function renderDiary(){
+ if(!runs.length){
+  document.getElementById('records').innerHTML=
+   '<div class="card">Ancora nessuna corsa registrata.</div>';
+  return;
+ }
+ document.getElementById('records').innerHTML=runs.map(r=>
+ `<div class="card">
+ <h2>${new Date(r.date).toLocaleDateString('it-IT')}</h2>
+ <div class="stats">
+ <div class="stat"><small>DISTANZA</small><strong>${r.distance.toFixed(2)} km</strong></div>
+ <div class="stat"><small>TEMPO</small><strong>${fmt(r.elapsed)}</strong></div>
+ <div class="stat"><small>PASSO</small><strong>${r.pace}</strong></div>
+ <div class="stat"><small>SPLIT</small><strong>${r.splits.length}</strong></div>
+ </div></div>`).join('');
+}
+function renderPlan(){
+ const weeks=[
+ ['Base','Costruzione di corsa facile e regolarità.'],
+ ['Resistenza','Progressione dei lunghi e introduzione controllata di fartlek.'],
+ ['Specifico','Lunghi, ritmo gara indicativo e gestione dello sforzo.'],
+ ['Scarico','Riduzione del volume e mantenimento di brevi richiami.']
+ ];
+ document.getElementById('weeks').innerHTML=weeks.map((w,i)=>
+ `<div class="card"><small>FASE ${i+1}</small><h2>${w[0]}</h2><p>${w[1]}</p></div>`
+ ).join('');
+}
+function exportData(){
+ const blob=new Blob([JSON.stringify(runs,null,2)],{type:'application/json'});
+ const a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);
+ a.download='veloce-corse.json';
+ a.click();
+ URL.revokeObjectURL(a.href);
+}
+renderPlan();renderHome();
+</script>
+</body>
+</html>
